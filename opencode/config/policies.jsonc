@@ -1,0 +1,105 @@
+// Hard-deny policies for OpenCode, installed by opencode/Install-OpenCodeConfig.ps1
+// into the global OpenCode config between senior-engineer markers.
+// Policies apply to every agent, in interactive and headless runs, and no
+// permission rule or saved approval can override them. Later entries win, so an
+// "allow" after a broader "deny" lifts the deny for that narrower case only.
+// Keep one entry per line and use only full-line comments: the installer and
+// the tests read this file line by line.
+[
+  // Git history and the index belong to the user.
+  { "action": "tool.use", "resource": "shell:git add *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git commit *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git merge *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git rebase *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git reset *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git restore *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git revert *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git cherry-pick *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git clean *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git stash *", "effect": "deny" },
+  // The same commands with options before the subcommand, such as git -C dir commit.
+  { "action": "tool.use", "resource": "shell:git * add *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * commit *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * push *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * merge *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * rebase *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * reset *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * restore *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * revert *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * cherry-pick *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * clean *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git * stash *", "effect": "deny" },
+  // More index and history changes, and git started by its full name.
+  { "action": "tool.use", "resource": "shell:git rm *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git mv *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git checkout -- *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git branch -D *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git branch -d *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:git tag -d *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*git.exe *", "effect": "deny" },
+  // Listing stashes changes nothing.
+  { "action": "tool.use", "resource": "shell:git stash list *", "effect": "allow" },
+
+  // Secret files.
+  { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*.env.*", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*.env.example", "effect": "allow" },
+  { "action": "tool.use", "resource": "read:*.pem", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*.key", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*.p12", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*.pfx", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*/id_rsa*", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*/id_ed25519*", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*service-account*.json", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*serviceAccount*.json", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*credentials.json", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*/opencode/auth.json", "effect": "deny" },
+  { "action": "tool.use", "resource": "read:*/opencode/service.json", "effect": "deny" },
+  // Keys and saved logins through the shell. Agents add broader patterns of their own.
+  { "action": "tool.use", "resource": "shell:*/.ssh/*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*id_rsa*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*id_ed25519*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*opencode/auth.json*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*opencode\\auth.json*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*.credentials.json*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:*opencode* auth *", "effect": "deny" },
+  // Printing tokens and environment variables, which may hold API keys.
+  { "action": "tool.use", "resource": "shell:gcloud secrets *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gcloud auth print-*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gcloud auth application-default print-*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gh auth token*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gh secret *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:printenv*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:env", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:Get-ChildItem env:*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gci env:*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:dir env:*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:ls env:*", "effect": "deny" },
+
+  // Privilege elevation.
+  { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:runas *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:* -Verb RunAs*", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:* -Verb runas*", "effect": "deny" },
+
+  // Irreversible cloud, cluster, and repository operations.
+  { "action": "tool.use", "resource": "shell:gcloud * delete *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gcloud * set-iam-policy *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gcloud * add-iam-policy-binding *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gcloud * remove-iam-policy-binding *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:terraform destroy *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:kubectl delete *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gh repo delete *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gh pr merge *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:gh release delete *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:docker system prune *", "effect": "deny" },
+  { "action": "tool.use", "resource": "shell:docker volume prune *", "effect": "deny" },
+
+  // Machine-specific entries, such as production project IDs, go in
+  // senior-engineer-policies.local.jsonc next to your OpenCode config, in the
+  // same format. The installer appends them here, and plugin updates keep them.
+  // Example entry for that file:
+  // { "action": "tool.use", "resource": "shell:*my-prod-project-id*", "effect": "deny" },
+]
