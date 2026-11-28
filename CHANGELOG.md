@@ -4,6 +4,16 @@ All notable changes to this plugin are recorded here. The format follows Keep a 
 
 ## [Unreleased]
 
+### Added
+- Optional delegation to OpenCode, which runs the same Claude models on your Anthropic API key, so the Claude plan lasts longer. Claude Code starts runs only through `opencode/Invoke-OpenCodeTask.ps1`, which never passes `--auto`, allows one writer per repository, and prints a summary of about 40 lines with the run's cost.
+- Two OpenCode agents: `se-worker`, which executes one brief and ends with a fixed report, and `se-reader`, which is read-only with a shell allowlist for git, gh, gcloud, and docker inspection.
+- OpenCode policies that hard-deny git history writes, secret files, token printing, privilege elevation, and irreversible cloud and repository deletes in every OpenCode session.
+- `opencode/Install-OpenCodeConfig.ps1`, which installs the agents, generates OpenCode's `AGENTS.md` from the plugin's rules, writes the policies and the skills path between markers in the global OpenCode config, and backs up everything it touches.
+- The `/opencode-mode` command (off, ask before each run, or on for a number of hours) and an OpenCode gate hook that enforces it, allows only the two agents and approved models, and blocks raw `opencode run` and `--auto`, using the shell guard's parser so nested shells and `Start-Process` are followed. The file guard asks before edits to the mode file.
+- The opencode-delegation skill: routing by harness capability and plan usage, brief templates, how to read and verify a run, handoff in both directions, and a workspace facts template for `AGENTS.md`.
+- A `## Now` handoff block in the progress file template, so Claude Code and OpenCode can pick up each other's work.
+- Tests for the OpenCode helpers and the gate, on Windows PowerShell 5.1 and PowerShell 7.
+
 ## [0.1.0] - 2026-10-02
 
 ### Added
