@@ -131,6 +131,22 @@
       "tool": "Write",
       "path": "docs/github-workflows.md",
       "expect": "none"
+    },
+    {
+      "tool": "Write",
+      "path": "C:\\Users\\me\\.claude\\senior-engineer\\opencode-mode.json",
+      "expect": "ask",
+      "reasonContains": "OpenCode delegation mode"
+    },
+    {
+      "tool": "Edit",
+      "path": "C:\\Users\\me\\.claude\\senior-engineer\\opencode-mode.json",
+      "expect": "ask"
+    },
+    {
+      "tool": "Read",
+      "path": "C:\\Users\\me\\.claude\\senior-engineer\\opencode-mode.json",
+      "expect": "none"
     }
   ]
 }

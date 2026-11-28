@@ -1,0 +1,270 @@
+{
+  "script": "hooks/scripts/opencode-gate.ps1",
+  "description": "Each case runs opencode-gate.ps1 with a PreToolUse input. mode writes the OpenCode mode file for that case (off, ask, or on); untilHours sets its end time relative to now. env sets environment variables for that run only.",
+  "cases": [
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\"",
+      "expect": "ask",
+      "reasonContains": "start an OpenCode run"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\"",
+      "mode": "off",
+      "expect": "deny",
+      "reasonContains": "delegation is off"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\"",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\"",
+      "mode": "on",
+      "untilHours": -1,
+      "expect": "ask"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model anthropic/claude-haiku-5-5",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model anthropic/claude-sonnet-5-5#high",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model anthropic/claude-opus-5-5",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "deny",
+      "reasonContains": "not on the allowed list"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model anthropic/claude-opus-5-5",
+      "mode": "on",
+      "untilHours": 2,
+      "env": {
+        "SENIOR_ENGINEER_ALLOW_OPUS_SUBAGENTS": "1"
+      },
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model openrouter/some-model",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "deny"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model openrouter/some-model",
+      "mode": "on",
+      "untilHours": 2,
+      "env": {
+        "SENIOR_ENGINEER_OPENCODE_MODELS": "openrouter/some-model, anthropic/claude-sonnet-5-5"
+      },
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Agent build",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "deny",
+      "reasonContains": "se-worker or se-reader"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Agent se-reader",
+      "expect": "ask",
+      "reasonContains": "agent=se-reader"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "& \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title t",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode run \"fix the bug\"",
+      "expect": "deny",
+      "reasonContains": "Invoke-OpenCodeTask"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "& \"C:\\Users\\me\\AppData\\Local\\Programs\\ai.opencode.desktop\\resources\\opencode-cli.exe\" run --format json \"x\"",
+      "expect": "deny"
+    },
+    {
+      "cmd": "opencode-cli --standalone run \"x\"",
+      "expect": "deny"
+    },
+    {
+      "cmd": "opencode run --auto \"x\"",
+      "expect": "deny",
+      "reasonContains": "--auto"
+    },
+    {
+      "cmd": "opencode session list --format json",
+      "expect": "none"
+    },
+    {
+      "cmd": "opencode session export ses_1 --sanitize",
+      "expect": "none"
+    },
+    {
+      "cmd": "opencode stats --cost --days 7",
+      "expect": "none"
+    },
+    {
+      "cmd": "opencode --version",
+      "expect": "none"
+    },
+    {
+      "cmd": "opencode auth export anthropic",
+      "expect": "deny",
+      "reasonContains": "credentials"
+    },
+    {
+      "cmd": "opencode auth list",
+      "expect": "none"
+    },
+    {
+      "cmd": "opencode auth login anthropic",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode service set hostname 0.0.0.0",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode service status",
+      "expect": "none"
+    },
+    {
+      "cmd": "opencode mcp add ctx --url https://example.com/mcp",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode plugin add @example/plugin",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode serve --port 4096",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode session delete ses_1",
+      "expect": "ask"
+    },
+    {
+      "cmd": "opencode --server http://127.0.0.1:4096 session list",
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -File \"C:\\plugin\\opencode\\Set-OpenCodeMode.ps1\" on 6",
+      "expect": "ask",
+      "reasonContains": "delegation mode"
+    },
+    {
+      "cmd": "powershell -NoProfile -File \"C:\\plugin\\opencode\\Install-OpenCodeConfig.ps1\"",
+      "expect": "ask",
+      "reasonContains": "global OpenCode config"
+    },
+    {
+      "cmd": "git status",
+      "expect": "none"
+    },
+    {
+      "cmd": "cat opencode/README.md",
+      "expect": "none"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "Get-Content C:\\Users\\me\\.config\\opencode\\opencode.jsonc",
+      "expect": "none"
+    },
+    {
+      "cmd": "openssl version && node --version",
+      "expect": "none"
+    },
+    {
+      "cmd": "cd C:\\code\\opencode && npm test",
+      "expect": "none"
+    },
+    {
+      "cmd": "ls opencode && opencode run x",
+      "expect": "deny",
+      "reasonContains": "Invoke-OpenCodeTask"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\"; opencode run --auto x",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "deny",
+      "reasonContains": "--auto"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "Get-Content opencode/Invoke-OpenCodeTask.ps1",
+      "mode": "off",
+      "expect": "none"
+    },
+    {
+      "cmd": "git diff opencode/Set-OpenCodeMode.ps1",
+      "expect": "none"
+    },
+    {
+      "cmd": "echo \"never pass --auto to opencode\"",
+      "expect": "none"
+    },
+    {
+      "cmd": "git log --grep \"opencode run\"",
+      "expect": "none"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -M anthropic/claude-opus-5-5",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "deny",
+      "reasonContains": "not on the allowed list"
+    },
+    {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1\" -Brief b.md -Title \"slice 3\" -Model:anthropic/claude-opus-5-5",
+      "mode": "on",
+      "untilHours": 2,
+      "expect": "deny",
+      "reasonContains": "not on the allowed list"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "Start-Process opencode -ArgumentList 'run','x'",
+      "expect": "deny"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "Start-Process -NoNewWindow -FilePath opencode-cli -ArgumentList 'session','list'",
+      "expect": "none"
+    },
+    {
+      "cmd": "npx opencode-ai run \"x\"",
+      "expect": "deny"
+    },
+    {
+      "cmd": "bash -c \"opencode run x\"",
+      "expect": "deny"
+    },
+    {
+      "tool": "PowerShell",
+      "cmd": "Set-Content $HOME\\.claude\\senior-engineer\\opencode-mode.json '{\"mode\":\"on\"}'",
+      "expect": "ask",
+      "reasonContains": "mode file"
+    },
+    {
+      "cmd": "pwsh -Command \"& 'C:\\plugin\\opencode\\Invoke-OpenCodeTask.ps1' -Brief b.md -Title t\"",
+      "mode": "off",
+      "expect": "deny",
+      "reasonContains": "delegation is off"
+    }
+  ]
+}

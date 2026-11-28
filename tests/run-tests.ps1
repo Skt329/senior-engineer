@@ -107,7 +107,7 @@ function Invoke-HookScript {
     $info.RedirectStandardError = $true
     $info.StandardOutputEncoding = [System.Text.Encoding]::UTF8
     $info.StandardErrorEncoding = [System.Text.Encoding]::UTF8
-    foreach ($name in @('SENIOR_ENGINEER_ALLOW_BUILTIN_AGENTS', 'SENIOR_ENGINEER_ALLOW_OPUS_SUBAGENTS')) {
+    foreach ($name in @('SENIOR_ENGINEER_ALLOW_BUILTIN_AGENTS', 'SENIOR_ENGINEER_ALLOW_OPUS_SUBAGENTS', 'SENIOR_ENGINEER_OPENCODE_MODELS', 'SENIOR_ENGINEER_STATE_DIR')) {
         if ($info.EnvironmentVariables.ContainsKey($name)) { $info.EnvironmentVariables.Remove($name) }
     }
     if ($null -ne $Environment) {
@@ -245,6 +245,23 @@ foreach ($matcher in @('Bash', 'PowerShell')) {
     }
 }
 
+# The OpenCode gate needs one filter per shell tool. *pen*ode* matches both
+# "opencode" and "OpenCode" (Invoke-OpenCodeTask, Set-OpenCodeMode) whether
+# or not the filter is case-sensitive.
+foreach ($matcher in @('Bash', 'PowerShell')) {
+    $gateFilters = @()
+    foreach ($group in @($hooksJson.hooks.PreToolUse)) {
+        if ([string]$group.matcher -ne $matcher) { continue }
+        foreach ($hook in @($group.hooks)) {
+            if (@($hook.args) -contains '${CLAUDE_PLUGIN_ROOT}/hooks/scripts/opencode-gate.ps1') {
+                $gateFilters += [string](Get-HookValue $hook 'if')
+            }
+        }
+    }
+    $pattern = $matcher + '(*pen*ode*)'
+    Write-Check -Ok ($gateFilters.Count -eq 1 -and $gateFilters[0] -ceq $pattern) -Name ('hooks.json starts the OpenCode gate once for ' + $pattern) -Detail ($gateFilters -join ', ')
+}
+
 # 4. ASCII-only files ---------------------------------------------------
 $asciiFiles = @()
 $asciiFiles += @(Get-ChildItem -LiteralPath (Get-RepoPath 'hooks/scripts') -Recurse -File | Where-Object { $_.Extension -eq '.ps1' -or $_.Extension -eq '.psm1' })
@@ -269,7 +286,7 @@ Write-Check -Ok ($subText.Length -le 1500) -Name 'subagent-rules.md is at most 1
 # 6. Skills ------------------------------------------------------------
 $vendored = @('humanize-writing')
 $skillDirs = @(Get-ChildItem -LiteralPath (Get-RepoPath 'skills') -Directory)
-Write-Check -Ok ($skillDirs.Count -eq 13) -Name 'there are 13 skills' -Detail ([string]$skillDirs.Count)
+Write-Check -Ok ($skillDirs.Count -eq 14) -Name 'there are 14 skills' -Detail ([string]$skillDirs.Count)
 foreach ($dir in $skillDirs) {
     $skillFile = Join-Path $dir.FullName 'SKILL.md'
     if (-not (Test-Path -LiteralPath $skillFile)) {
@@ -367,6 +384,49 @@ foreach ($case in @($agentCases.cases)) {
     Test-CaseResult -Name $label -Case $case -Got $parsed.Decision -Reason $parsed.Reason
 }
 
+$gateCaseFile = Get-RepoPath 'tests/cases/opencode-gate.cases.json'
+if (Test-Path -LiteralPath $gateCaseFile) {
+    $gateCases = Read-JsonFile -Path $gateCaseFile
+    foreach ($case in @($gateCases.cases)) {
+        # Every case gets its own state directory. mode writes the mode file;
+        # untilHours (relative to now, may be negative) sets its end time.
+        $stateDir = Join-Path ([System.IO.Path]::GetTempPath()) ('se-gate-' + [Guid]::NewGuid().ToString('N'))
+        $null = New-Item -ItemType Directory -Path $stateDir -Force
+        try {
+            $mode = [string](Get-HookValue $case 'mode')
+            if ($mode.Length -gt 0) {
+                $state = [ordered]@{ mode = $mode; until = $null; setAt = [DateTimeOffset]::Now.ToString('o') }
+                $untilHours = Get-HookValue $case 'untilHours'
+                if ($null -ne $untilHours) { $state.until = [DateTimeOffset]::Now.AddHours([double]$untilHours).ToString('o') }
+                [System.IO.File]::WriteAllText((Join-Path $stateDir 'opencode-mode.json'), (ConvertTo-Json -InputObject $state -Compress))
+            }
+            $environment = [pscustomobject]@{ SENIOR_ENGINEER_STATE_DIR = $stateDir }
+            $caseEnv = Get-HookValue $case 'env'
+            if ($null -ne $caseEnv) {
+                foreach ($property in $caseEnv.PSObject.Properties) {
+                    $environment | Add-Member -NotePropertyName $property.Name -NotePropertyValue ([string]$property.Value)
+                }
+            }
+            $tool = [string](Get-HookValue $case 'tool')
+            if ($tool.Length -eq 0) { $tool = 'Bash' }
+            $inputObject = [ordered]@{ hook_event_name = 'PreToolUse'; tool_name = $tool; tool_input = [ordered]@{ command = [string]$case.cmd } }
+            $run = Invoke-HookScript -ScriptPath (Get-RepoPath $gateCases.script) -InputText (ConvertTo-Json -InputObject $inputObject -Compress -Depth 6) -Environment $environment
+            $parsed = Get-DecisionFromOutput -StdOut $run.StdOut
+            $label = 'opencode-gate [' + $tool + '] '
+            if ($mode.Length -gt 0) { $label = $label + '(mode ' + $mode + ') ' }
+            $label = $label + [string]$case.cmd
+            if ($label.Length -gt 140) { $label = $label.Substring(0, 137) + '...' }
+            Test-CaseResult -Name $label -Case $case -Got $parsed.Decision -Reason $parsed.Reason
+        }
+        finally {
+            Remove-Item -LiteralPath $stateDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+else {
+    Write-Check -Ok $false -Name 'tests/cases/opencode-gate.cases.json exists'
+}
+
 # 9. Session and subagent context injection -----------------------------
 $modes = @(
     @{ Mode = 'Session'; EventName = 'SessionStart'; Heading = '# Senior engineer operating rules' },
@@ -388,6 +448,11 @@ foreach ($mode in $modes) {
     Write-Check -Ok $ok -Name ('session-start -Mode ' + $mode.Mode + ' injects the rules') -Detail $detail
     Write-Check -Ok ($text.Length -lt 9000) -Name ('session-start -Mode ' + $mode.Mode + ' output stays under 9,000 characters') -Detail ([string]$text.Length)
 }
+
+# 10. OpenCode helpers (their own script, run as a child process) -------
+$helperRun = Invoke-HookScript -ScriptPath (Get-RepoPath 'tests/opencode.tests.ps1')
+$helperLines = @(($helperRun.StdOut + $helperRun.StdErr).Trim() -split "`r?`n")
+Write-Check -Ok ($helperRun.ExitCode -eq 0) -Name 'tests/opencode.tests.ps1 passes' -Detail (($helperLines | Where-Object { $_ -like 'FAIL*' -or $_ -like '*passed*' }) -join ' | ')
 
 # Summary --------------------------------------------------------------
 $seconds = [Math]::Round(((Get-Date) - $started).TotalSeconds, 1)
