@@ -72,9 +72,11 @@ To run the plan in a fresh session or with a cheaper model, give the user this p
 ```
 Read docs/plans/<file>.md and docs/plans/<file>.progress.md.
 Execute only the next unchecked slice, exactly as written, and run its verification commands.
-Update the progress file, then stop and give me the commit block for that slice.
+Update the progress file, including its Now block, then stop and give me the commit block for that slice.
 If anything in the plan is ambiguous or wrong, stop and ask instead of guessing.
 ```
+
+The same prompt works in OpenCode, so the user can continue there. To delegate a slice to OpenCode from Claude Code instead, use the opencode-delegation skill.
 
 ## Keeping the plan true
 

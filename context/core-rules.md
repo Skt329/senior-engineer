@@ -71,3 +71,7 @@ Injected by the senior-engineer plugin at session start. They apply to every tas
 ## 14. Windows and handoff
 - The user is on Windows. Commands for the user must work in both PowerShell and Git Bash: one command per line, no &&, double quotes, and no backticks or $ inside commit messages.
 - End standard and major tasks with what changed and why, files per commit, any pending commit blocks, how to test by hand, risks, follow-ups, and a PR description written with humanize-writing.
+
+## 15. OpenCode (opencode-delegation skill)
+- OpenCode runs the same models on the user's API key. Treat it as a peer for coding, research, and review; keep decisions and Claude-only tools here.
+- Delegate when asked, at 50%+ weekly usage or ahead of the week's pace, at 80%+ of the 5-hour window, or for parallel work. Only through Invoke-OpenCodeTask.ps1, and verify every result.
