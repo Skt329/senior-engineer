@@ -115,14 +115,21 @@ Agents:
 - `senior-engineer:implementer` runs on Sonnet, for one approved plan slice.
 - `senior-engineer:reviewer` runs on Sonnet with no Edit or Write tools, for reviewing a large diff.
 
-Skills: planning, delegation, git-workflow, engineering-standards, system-design, decision-brief, testing, debugging, code-review, deployment, documentation, ui-design, and humanize-writing. Claude picks them up from the task, so you do not need to name them. The engineering skills include stack guides for Python (FastAPI, Celery, Redis), Android, web frontends, and GCP or Firebase.
+Skills: planning, delegation, git-workflow, engineering-standards, system-design, decision-brief, testing, debugging, code-review, deployment, documentation, ui-design, opencode-delegation, and humanize-writing. Claude picks them up from the task, so you do not need to name them. The engineering skills include stack guides for Python (FastAPI, Celery, Redis), Android, web frontends, and GCP or Firebase.
+
+## Optional: delegating work to OpenCode
+
+If your Claude plan runs out before the week does and you also have an Anthropic API key, Claude Code can hand coding, research, and review work to [OpenCode](https://opencode.ai), which runs the same models on the key. Claude Code keeps the conversation, the decisions, the Claude-only tools, and the final check of every result. Each run is gated by `/opencode-mode` (ask before each run by default, on for a few hours, or off), sandboxed by OpenCode policies that block commits and secret reads, and summarized in about 40 lines so Claude's own usage stays small. Delegated sessions show up in the OpenCode app, where you can continue them yourself.
+
+Setup is one installer run. See [opencode/README.md](opencode/README.md).
 
 ## What runs on your machine
 
-- The hooks are plain PowerShell with no dependencies. The four entry scripts in `hooks/scripts/` are about 210 lines, and the command parser and policy they share in `hooks/scripts/lib/` are about 1,000 more.
+- The hooks are plain PowerShell with no dependencies. The five entry scripts in `hooks/scripts/` are about 370 lines, and the command parser, policy, and OpenCode mode state they share in `hooks/scripts/lib/` are about 1,150 more.
 - They make no network calls and collect no telemetry. Each hook reads one tool call from standard input and prints a decision.
+- The OpenCode scripts in `opencode/` run only when you set up delegation. The wrapper starts OpenCode, which calls the Anthropic API with your key; the installer changes files only in `~/.config/opencode`, after backing them up.
 - If the guard logic hits an error, the hook asks you about the action rather than guessing (see `Write-GuardError` in `hooks/scripts/lib/HookIO.psm1`). If PowerShell cannot start the hook at all, Claude Code treats it as a hook error and the action goes ahead unguarded.
-- `tests/run-tests.ps1` checks the manifests, every skill and agent, and 244 hook cases: 205 shell commands, 26 file paths, and 13 agent spawns. CI runs it on Windows PowerShell 5.1 and PowerShell 7 for every pull request and every push to main.
+- `tests/run-tests.ps1` checks the manifests, every skill and agent, and 299 hook cases: 205 shell commands, 29 file paths, 13 agent spawns, and 52 OpenCode gate decisions. It also runs `tests/opencode.tests.ps1` for the OpenCode helpers. CI runs both on Windows PowerShell 5.1 and PowerShell 7 for every pull request and every push to main.
 - What the guards cannot catch is listed under [Known limitations](#known-limitations).
 
 ## Everyday use
@@ -227,6 +234,7 @@ Then restart Claude Code. You can also turn on auto-update for the senior-engine
 - The Opus block checks the model Claude asks for when it spawns a subagent. An agent whose own definition sets `model: opus` is not caught. The general-purpose and Plan agents inherit the session's model, so the approval prompt adds a note for them instead of a block.
 - The limit of three subagents per batch comes from the rules plus the approval prompt for each spawn. There is no counter yet; one is planned for v0.2.
 - Each guarded command starts a PowerShell process, which adds roughly half a second. The `if` filters in hooks.json keep unrelated commands from starting the guard at all.
+- The OpenCode gate starts for any shell command that contains `pen` followed later by `ode`, so it also runs, and stays silent, for commands such as `openssl ... node`. It does not see OpenCode started through a variable, such as `& $cli run`; OpenCode's policies and the refusal of ask rules in headless runs still apply then, but the mode does not. Its shell patterns, like OpenCode's own policies, are best effort; credentials scoped to what agents may touch are the real boundary.
 
 ## Questions
 
@@ -254,8 +262,10 @@ It was planned and built with Claude in one session, using the method the plugin
 context/           standing rules for sessions and subagents
 hooks/             hooks.json and the PowerShell hook scripts
 agents/            scout, implementer, reviewer
-skills/            thirteen skills, including the bundled humanize-writing
-tests/             run-tests.ps1 and the hook test cases
+commands/          the /opencode-mode command
+skills/            fourteen skills, including the bundled humanize-writing
+opencode/          OpenCode agents, policies, installer, and run wrapper
+tests/             run-tests.ps1, opencode.tests.ps1, and the hook test cases
 docs/              the build plan, its progress file, and the ADRs
 ```
 

@@ -1,5 +1,5 @@
 {
-  "description": "senior-engineer guardrails: injects the always-on rules, blocks history-changing git commands, gates subagents, and protects secrets and CI config.",
+  "description": "senior-engineer guardrails: injects the always-on rules, blocks history-changing git commands, gates subagents and OpenCode runs, and protects secrets and CI config.",
   "hooks": {
     "SessionStart": [
       {
@@ -60,7 +60,8 @@
           {"type": "command", "if": "Bash(exec *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
           {"type": "command", "if": "Bash(time *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
           {"type": "command", "if": "Bash(nice *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
-          {"type": "command", "if": "Bash(nohup *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15}
+          {"type": "command", "if": "Bash(nohup *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
+          {"type": "command", "if": "Bash(*pen*ode*)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/opencode-gate.ps1"], "timeout": 15}
         ]
       },
       {
@@ -106,7 +107,8 @@
           {"type": "command", "if": "PowerShell(exec *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
           {"type": "command", "if": "PowerShell(time *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
           {"type": "command", "if": "PowerShell(nice *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
-          {"type": "command", "if": "PowerShell(nohup *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15}
+          {"type": "command", "if": "PowerShell(nohup *)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/shell-guard.ps1"], "timeout": 15},
+          {"type": "command", "if": "PowerShell(*pen*ode*)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/opencode-gate.ps1"], "timeout": 15}
         ]
       },
       {
@@ -138,7 +140,9 @@
           {"type": "command", "if": "Edit(**/cloudbuild.yaml)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15},
           {"type": "command", "if": "Write(**/cloudbuild.yaml)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15},
           {"type": "command", "if": "Edit(**/cloudbuild.yml)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15},
-          {"type": "command", "if": "Write(**/cloudbuild.yml)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15}
+          {"type": "command", "if": "Write(**/cloudbuild.yml)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15},
+          {"type": "command", "if": "Edit(**/opencode-mode.json)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15},
+          {"type": "command", "if": "Write(**/opencode-mode.json)", "command": "powershell.exe", "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/file-guard.ps1"], "timeout": 15}
         ]
       }
     ]

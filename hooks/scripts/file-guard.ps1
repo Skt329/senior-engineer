@@ -1,6 +1,7 @@
 # file-guard.ps1
 # PreToolUse hook for Read, Edit, Write and MultiEdit. Blocks reading secret
-# files, and asks before edits to environment files or CI configuration.
+# files, and asks before edits to environment files, CI configuration, or the
+# OpenCode delegation mode file.
 # hooks.json only starts this script for matching paths; the checks below
 # make the final call. Keep this file ASCII-only.
 
@@ -64,6 +65,9 @@ try {
         }
         elseif (Test-CiConfig -NormalizedPath $normalized -BaseName $baseName) {
             Write-PreToolUseDecision -Decision 'ask' -Reason ('senior-engineer: this changes CI or build configuration (' + $path + '). Approve only if you asked for it.')
+        }
+        elseif ($baseName -eq 'opencode-mode.json') {
+            Write-PreToolUseDecision -Decision 'ask' -Reason ('senior-engineer: this changes the OpenCode delegation mode (' + $path + '). Only the user changes it, with /opencode-mode.')
         }
     }
     exit 0

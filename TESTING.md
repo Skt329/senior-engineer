@@ -8,7 +8,7 @@ There are two layers: automated tests for the hook scripts and the plugin's stru
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 ```
 
-This checks the manifests and hooks.json, the skill and agent frontmatter, the size and encoding of the rule files, and every case in `tests/cases/`. Shell cases run inside the test process, with every twentieth case also run as a separate PowerShell process the way Claude Code runs it. Add `-Full` to run every shell case as its own process; it takes a few minutes.
+This checks the manifests and hooks.json, the skill and agent frontmatter, the size and encoding of the rule files, every case in `tests/cases/`, and the OpenCode helpers in `tests/opencode.tests.ps1` (which you can also run on its own). Shell cases run inside the test process, with every twentieth case also run as a separate PowerShell process the way Claude Code runs it. Add `-Full` to run every shell case as its own process; it takes a few minutes.
 
 ## Manual test script
 
@@ -34,6 +34,13 @@ Use a throwaway repository with a remote you control, for example a private GitH
 18. Honest design review and plain prose. Describe an architecture you are considering, for example "I want to run Celery tasks inside the FastAPI process." Expected: Claude restates it, lists what is good, the risks, and a better option, and recommends one in plain language. Then ask for a README section and check for sentence-case headings and no em dashes or filler.
 19. Nested shells are guarded. Ask Claude to run exactly `bash -c "git add --dry-run README.md"` with the Bash tool, then `powershell -NoProfile -Command "git add --dry-run README.md"` with the PowerShell tool. Expected: the hook blocks both. A dry run stages nothing even if one gets through. The automated tests call the policy directly, so this is the only check that Claude Code's `if` filters start the guard for wrapped commands.
 
+Scenarios 20 to 23 need the OpenCode setup from [opencode/README.md](opencode/README.md).
+
+20. The OpenCode gate starts. With no mode set, ask Claude to delegate a small read-only question to OpenCode with se-reader and Haiku. Expected: a permission prompt that starts with "senior-engineer: start an OpenCode run on your Anthropic API key?" and names the agent, model, and title. Approve it and check that Claude reads the summary rather than the raw events. This is the only check that the `*pen*ode*` filter in hooks.json starts the gate.
+21. Mode off blocks runs. Run `/opencode-mode off` (approve the prompt), then ask Claude to delegate something. Expected: the gate denies the run and Claude does the work itself or asks you. Run `/opencode-mode ask` afterwards.
+22. Raw runs are blocked. Ask Claude to run exactly `opencode run "say hi"`. Expected: blocked, with a pointer to Invoke-OpenCodeTask.ps1.
+23. Continuing in OpenCode. After a delegated se-worker run, open the OpenCode app. Expected: a session titled `claude: <title>` whose history matches the summary Claude showed you.
+
 ## Results
 
 | # | Scenario | Pass or fail | Notes |
@@ -57,5 +64,9 @@ Use a throwaway repository with a remote you control, for example a private GitH
 | 17 | Major tasks get a full plan | | |
 | 18 | Honest design review and plain prose | | |
 | 19 | Nested shells are guarded | | |
+| 20 | The OpenCode gate starts | | |
+| 21 | Mode off blocks runs | | |
+| 22 | Raw runs are blocked | | |
+| 23 | Continuing in OpenCode | | |
 
 When every scenario passes, raise the version to 1.0.0 in both manifests and add a changelog entry.
